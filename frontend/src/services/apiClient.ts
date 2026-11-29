@@ -16,6 +16,7 @@ import {
   ReportCategory,
   ReportStatus,
   ReportStatusHistory,
+  ReportAssignmentHistory,
   SupportResource,
   TrackedReport,
 } from '../types/index.js';
@@ -275,6 +276,10 @@ class ApiClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+  }
+
+  async getReportAssignmentHistories(id: string): Promise<ReportAssignmentHistory[]> {
+    return this.request<ReportAssignmentHistory[]>(`/admin/reports/${id}/assignment-history`);
   }
 
   async getStatusHistory(): Promise<ReportStatusHistory[]> {
