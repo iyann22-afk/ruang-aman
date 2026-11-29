@@ -58,6 +58,17 @@ export interface ReportStatusHistory {
   created_at: string;
 }
 
+export interface ReportAssignmentHistory {
+  id: string;
+  report_id: string;
+  assigned_admin_id: string | null;
+  assigned_by_admin_id: string | null;
+  assigned_admin_name?: string | null;
+  assigned_by_admin_name?: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
 export interface AdminReportDetail {
   id: string;
   tracking_code: string;
