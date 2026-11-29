@@ -275,6 +275,14 @@ export class ReportService {
 
   async getAssignmentHistories(reportId: string) {
     const repo = this.getRepository();
+    const report = await repo.findById(reportId);
+
+    if (!report) {
+      const err = new Error('Laporan tidak ditemukan');
+      (err as any).statusCode = 404;
+      throw err;
+    }
+
     return repo.getAssignmentHistoriesByReportId(reportId);
   }
 
