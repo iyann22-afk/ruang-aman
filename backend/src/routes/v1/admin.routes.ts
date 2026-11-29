@@ -56,6 +56,11 @@ router.get(
 
 router.get('/reports', (req, res, next) => reportController.getAdminReports(req, res, next));
 router.get('/reports/:id', (req, res, next) => reportController.getAdminReportDetail(req, res, next));
+router.get(
+  '/reports/:id/assignment-history',
+  requireRoles('super_admin', 'case_manager'),
+  (req, res, next) => reportController.getAssignmentHistories(req, res, next)
+);
 router.get('/reports/:id/evidences/:evidenceId/url', (req, res, next) =>
   reportController.getEvidenceSignedUrl(req, res, next)
 );
