@@ -165,6 +165,25 @@ export class ReportController {
     }
   }
 
+  async getAssignmentHistories(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const histories = await reportService.getAssignmentHistories(id);
+
+      res.status(200).json({
+        success: true,
+        message: 'Riwayat penugasan laporan berhasil dimuat',
+        data: histories,
+      });
+    } catch (err: any) {
+      const statusCode = err.statusCode || 500;
+      res.status(statusCode).json({
+        success: false,
+        message: err.message || 'Gagal memuat riwayat penugasan laporan',
+      });
+    }
+  }
+
   async getAuditTrail(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
