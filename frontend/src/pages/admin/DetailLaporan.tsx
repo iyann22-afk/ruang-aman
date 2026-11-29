@@ -21,7 +21,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient.js';
-import { AdminReportDetail, ReportStatus } from '../../types/index.js';
+import { AdminReportDetail, ReportAssignmentHistory, ReportStatus } from '../../types/index.js';
 import { StatusBadge } from '../../components/common/StatusBadge.js';
 import { IdentityBadge } from '../../components/common/IdentityBadge.js';
 import { ToastAlert } from '../../components/feedback/ToastAlert.js';
@@ -40,6 +40,9 @@ export const DetailLaporan: React.FC = () => {
   const [counselors, setCounselors] = useState<Array<{ id: string; full_name: string }>>([]);
   const [selectedCounselorId, setSelectedCounselorId] = useState<string>('');
   const [assignmentNotes, setAssignmentNotes] = useState('');
+  const [assignmentHistory, setAssignmentHistory] = useState<ReportAssignmentHistory[]>([]);
+  const [assignmentHistoryLoading, setAssignmentHistoryLoading] = useState(false);
+  const [assignmentHistoryError, setAssignmentHistoryError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Status Change Form State
@@ -60,6 +63,21 @@ export const DetailLaporan: React.FC = () => {
       setToast({ type: 'error', message: err.message || 'Laporan tidak ditemukan' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAssignmentHistory = async () => {
+    if (!id || !isManagerOrSuperAdmin) return;
+
+    setAssignmentHistoryLoading(true);
+    setAssignmentHistoryError(null);
+    try {
+      const histories = await apiClient.getReportAssignmentHistories(id);
+      setAssignmentHistory(histories);
+    } catch (err: any) {
+      setAssignmentHistoryError(err.message || 'Gagal memuat riwayat penugasan.');
+    } finally {
+      setAssignmentHistoryLoading(false);
     }
   };
 
@@ -93,6 +111,7 @@ export const DetailLaporan: React.FC = () => {
       });
       setAssignmentNotes('');
       await fetchDetail();
+      await fetchAssignmentHistory();
     } catch (err: any) {
       setToast({ type: 'error', message: err.message || 'Gagal memperbarui penugasan.' });
     } finally {
@@ -103,6 +122,15 @@ export const DetailLaporan: React.FC = () => {
   useEffect(() => {
     fetchDetail();
   }, [id]);
+
+  useEffect(() => {
+    if (isManagerOrSuperAdmin) {
+      fetchAssignmentHistory();
+    } else {
+      setAssignmentHistory([]);
+      setAssignmentHistoryError(null);
+    }
+  }, [id, isManagerOrSuperAdmin]);
 
   const handleStatusUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -381,6 +409,104 @@ export const DetailLaporan: React.FC = () => {
               )}
             </div>
           </div>
+
+          {isManagerOrSuperAdmin && (
+            <section
+              aria-labelledby="assignment-history-heading"
+              className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <h3
+                  id="assignment-history-heading"
+                  className="text-sm font-bold text-[#17324D] uppercase tracking-wider flex items-center gap-2"
+                >
+                  <History className="w-4 h-4 text-[#0F9F91]" />
+                  <span>Riwayat Penugasan</span>
+                </h3>
+                <span className="text-[10px] font-bold text-slate-500 bg-slate-100 rounded-full px-2.5 py-1">
+                  {assignmentHistory.length} aktivitas
+                </span>
+              </div>
+
+              {assignmentHistoryLoading ? (
+                <div className="space-y-3" role="status" aria-live="polite">
+                  <div className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+                  <div className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+                  <span className="sr-only">Memuat riwayat penugasan...</span>
+                </div>
+              ) : assignmentHistoryError ? (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2">
+                  <p className="text-xs text-rose-800">{assignmentHistoryError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void fetchAssignmentHistory()}
+                    className="text-xs font-bold text-rose-800 underline underline-offset-2"
+                  >
+                    Coba muat ulang
+                  </button>
+                </div>
+              ) : assignmentHistory.length > 0 ? (
+                <ol className="relative ml-2 border-l border-slate-200 space-y-5">
+                  {assignmentHistory.map((item) => (
+                    <li key={item.id} className="relative pl-5">
+                      <span
+                        className={`absolute -left-[9px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white ${
+                          item.assigned_admin_id ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {item.assigned_admin_id ? (
+                          <UserCheck className="h-3 w-3" />
+                        ) : (
+                          <UserX className="h-3 w-3" />
+                        )}
+                      </span>
+                      <div className="space-y-2">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                          <p className="text-xs font-bold text-[#17324D]">
+                            {item.assigned_admin_id
+                              ? `Ditugaskan kepada ${item.assigned_admin_name || 'Petugas tidak diketahui'}`
+                              : 'Penugasan dicabut'}
+                          </p>
+                          <time
+                            dateTime={item.created_at}
+                            className="text-[10px] text-slate-400 shrink-0"
+                          >
+                            {new Date(item.created_at).toLocaleString('id-ID', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </time>
+                        </div>
+                        <p className="text-[11px] text-slate-600">
+                          Oleh <span className="font-semibold text-slate-800">
+                            {item.assigned_by_admin_name || 'Pengelola tidak diketahui'}
+                          </span>
+                        </p>
+                        {item.notes && (
+                          <div className="rounded-lg border border-amber-100 bg-amber-50/70 p-2.5">
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800 mb-1">
+                              Catatan internal
+                            </p>
+                            <p className="text-[11px] leading-relaxed text-slate-700 whitespace-pre-line">
+                              {item.notes}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-xs text-slate-400 italic">
+                  Belum ada perubahan penugasan yang tercatat untuk laporan ini.
+                </p>
+              )}
+            </section>
+          )}
 
           {/* Action Box: Update Status */}
           <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-5">
