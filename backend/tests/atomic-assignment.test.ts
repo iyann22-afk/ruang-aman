@@ -275,4 +275,30 @@ describe('Audit & Integritas Penugasan Laporan (Atomic Report Assignment & RBAC)
       .send({ assigned_admin_id: counselorId });
     expect(anonRes.status).toBe(401);
   });
+
+  // =========================================================================
+  // 9. Riwayat penugasan hanya tersedia untuk role pengelola
+  // =========================================================================
+  it('9. Riwayat penugasan: Super Admin dan Case Manager (200), Counselor (403), Non-admin (401)', async () => {
+    const superRes = await request(app)
+      .get(`/api/v1/admin/reports/${testReportId}/assignment-history`)
+      .set('Authorization', `Bearer ${superAdminToken}`);
+    expect(superRes.status).toBe(200);
+    expect(superRes.body.success).toBe(true);
+    expect(Array.isArray(superRes.body.data)).toBe(true);
+
+    const managerRes = await request(app)
+      .get(`/api/v1/admin/reports/${testReportId}/assignment-history`)
+      .set('Authorization', `Bearer ${caseManagerToken}`);
+    expect(managerRes.status).toBe(200);
+
+    const counselorRes = await request(app)
+      .get(`/api/v1/admin/reports/${testReportId}/assignment-history`)
+      .set('Authorization', `Bearer ${counselorToken}`);
+    expect(counselorRes.status).toBe(403);
+
+    const anonymousRes = await request(app)
+      .get(`/api/v1/admin/reports/${testReportId}/assignment-history`);
+    expect(anonymousRes.status).toBe(401);
+  });
 });
