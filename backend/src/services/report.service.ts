@@ -283,7 +283,19 @@ export class ReportService {
       throw err;
     }
 
-    return repo.getAssignmentHistoriesByReportId(reportId);
+    const histories = await repo.getAssignmentHistoriesByReportId(reportId);
+    const admins = await this.getAdminRepository().listAdmins();
+    const adminNames = new Map(admins.map((admin) => [admin.id, admin.full_name]));
+
+    return histories.map((history) => ({
+      ...history,
+      assigned_admin_name: history.assigned_admin_id
+        ? adminNames.get(history.assigned_admin_id) ?? 'Petugas tidak ditemukan'
+        : null,
+      assigned_by_admin_name: history.assigned_by_admin_id
+        ? adminNames.get(history.assigned_by_admin_id) ?? 'Pengelola tidak ditemukan'
+        : null,
+    }));
   }
 
   async getAuditTrail(limit?: number) {
