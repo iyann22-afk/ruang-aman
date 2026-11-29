@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 
 export const createBookingSchema = z.object({
   slot_id: z.string({ required_error: 'Slot jadwal konseling wajib dipilih' })

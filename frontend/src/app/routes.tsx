@@ -1,5 +1,5 @@
 import React, { lazy } from 'react';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { PublicLayout } from '../layouts/PublicLayout.js';
 import { AdminLayout } from '../layouts/AdminLayout.js';
 
