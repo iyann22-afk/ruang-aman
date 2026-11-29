@@ -286,6 +286,11 @@ describe('Audit & Integritas Penugasan Laporan (Atomic Report Assignment & RBAC)
     expect(superRes.status).toBe(200);
     expect(superRes.body.success).toBe(true);
     expect(Array.isArray(superRes.body.data)).toBe(true);
+    expect(superRes.body.data.length).toBeGreaterThan(0);
+    expect(superRes.body.data[0].assigned_admin_name).toEqual(expect.any(String));
+    expect(superRes.body.data[0].assigned_by_admin_name).toEqual(expect.any(String));
+    expect(superRes.body.data[0]).not.toHaveProperty('assigned_admin_email');
+    expect(superRes.body.data[0]).not.toHaveProperty('assigned_by_admin_email');
 
     const managerRes = await request(app)
       .get(`/api/v1/admin/reports/${testReportId}/assignment-history`)
