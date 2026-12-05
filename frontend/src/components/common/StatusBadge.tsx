@@ -16,9 +16,9 @@ interface StatusBadgeProps {
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' }) => {
   const sizeClasses = {
-    sm: 'text-xs px-2 py-0.5 gap-1',
-    md: 'text-xs px-2.5 py-1 gap-1.5 font-medium',
-    lg: 'text-sm px-3 py-1.5 gap-2 font-medium',
+    sm: 'text-xs px-2.5 py-0.5 gap-1 font-semibold',
+    md: 'text-xs px-3 py-1 gap-1.5 font-semibold',
+    lg: 'text-sm px-3.5 py-1.5 gap-2 font-bold',
   };
 
   const getStatusConfig = (s: ReportStatus) => {
@@ -27,43 +27,43 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
         return {
           label: 'Laporan Baru',
           icon: Clock,
-          colorClass: 'bg-amber-50 text-amber-700 border-amber-200',
+          colorClass: 'bg-yellow-100/85 text-amber-900 border-amber-300/80 backdrop-blur-xs',
         };
       case 'under_review':
         return {
           label: 'Sedang Ditinjau',
           icon: Eye,
-          colorClass: 'bg-sky-50 text-sky-700 border-sky-200',
+          colorClass: 'bg-amber-100/85 text-amber-800 border-amber-300/80 backdrop-blur-xs',
         };
       case 'need_more_info':
         return {
           label: 'Perlu Bukti Tambahan',
           icon: FileQuestion,
-          colorClass: 'bg-orange-50 text-orange-700 border-orange-200',
+          colorClass: 'bg-orange-100/85 text-orange-800 border-orange-300/80 backdrop-blur-xs',
         };
       case 'referred':
         return {
           label: 'Dirujuk (Konseling/Satgas)',
           icon: Share2,
-          colorClass: 'bg-purple-50 text-purple-700 border-purple-200',
+          colorClass: 'bg-yellow-50/90 text-yellow-900 border-yellow-400/70 backdrop-blur-xs',
         };
       case 'resolved':
         return {
           label: 'Selesai Ditangani',
           icon: CheckCircle2,
-          colorClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          colorClass: 'bg-emerald-50/90 text-emerald-800 border-emerald-200 backdrop-blur-xs',
         };
       case 'closed':
         return {
           label: 'Selesai & Diarsipkan',
           icon: AlertCircle,
-          colorClass: 'bg-slate-100 text-slate-700 border-slate-200',
+          colorClass: 'bg-stone-100/90 text-stone-700 border-stone-200 backdrop-blur-xs',
         };
       default:
         return {
           label: s,
           icon: Clock,
-          colorClass: 'bg-slate-100 text-slate-700 border-slate-200',
+          colorClass: 'bg-stone-100/90 text-stone-700 border-stone-200 backdrop-blur-xs',
         };
     }
   };

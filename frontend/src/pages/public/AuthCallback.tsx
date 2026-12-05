@@ -1,17 +1,66 @@
+import { Session } from '@supabase/supabase-js';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+
+/**
+ * Menunggu Supabase menyelesaikan pertukaran kode PKCE (?code=...)
+ * atau hash token (#access_token=...) sebelum mengambil keputusan navigasi.
+ */
+async function waitForOAuthSession(timeoutMs = 10000): Promise<Session | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) {
+    throw error;
+  }
+  if (data.session) {
+    return data.session;
+  }
+
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const hasOAuthPayload =
+    searchParams.has('code') ||
+    hashParams.has('access_token') ||
+    hashParams.has('refresh_token');
+
+  if (!hasOAuthPayload) {
+    return null;
+  }
+
+  return new Promise<Session | null>((resolve) => {
+    let settled = false;
+
+    const finish = (resolvedSession: Session | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+      resolve(resolvedSession);
+    };
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (nextSession) {
+        finish(nextSession);
+      }
+    });
+
+    const timer = window.setTimeout(async () => {
+      const { data: latest } = await supabase.auth.getSession();
+      finish(latest.session ?? null);
+    }, timeoutMs);
+  });
+}
 
 /**
  * Halaman Callback OAuth Google
  * Route: /auth/callback
- *
- * Supabase mengarahkan browser ke sini setelah Google login.
- * Halaman ini memproses token, memverifikasi hak akses admin jika login dari panel petugas,
- * lalu redirect ke halaman yang sesuai.
  */
 export default function AuthCallback() {
   const navigate = useNavigate();
+  const { verifyAndInitializeAdmin, completePublicOAuth } = useAuth();
   const processed = useRef(false);
 
   useEffect(() => {
@@ -19,79 +68,65 @@ export default function AuthCallback() {
     processed.current = true;
 
     const handleCallback = async () => {
-      try {
-        // Supabase otomatis memproses hash/query params dari URL
-        const { data, error } = await supabase.auth.getSession();
+      const returnTo = sessionStorage.getItem('auth_return_to') || '/';
+      const isAdminFlow = returnTo.startsWith('/admin');
 
-        if (error) {
-          console.error('[AuthCallback] Error memproses callback:', error.message);
-          navigate('/admin/login?error=auth_failed', { replace: true });
+      try {
+        // Cek apakah Google / Supabase mengembalikan error (misal pengguna membatalkan login)
+        const searchParams = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const oauthError = searchParams.get('error') || hashParams.get('error');
+        if (oauthError) {
+          sessionStorage.removeItem('auth_return_to');
+          navigate(isAdminFlow ? '/admin/login?error=auth_failed' : '/', { replace: true });
           return;
         }
 
-        if (data.session) {
-          const returnTo = sessionStorage.getItem('auth_return_to') || '/';
-          sessionStorage.removeItem('auth_return_to');
+        // Tunggu hingga pertukaran token OAuth selesai sepenuhnya
+        const activeSession = await waitForOAuthSession();
 
-          // Jika callback berasal dari alur login petugas / admin
-          if (returnTo.startsWith('/admin')) {
-            try {
-              const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-              const verifyRes = await fetch(`${apiBase}/admin/auth/verify?init=true`, {
-                method: 'GET',
-                headers: {
-                  Authorization: `Bearer ${data.session.access_token}`,
-                },
-              });
+        sessionStorage.removeItem('auth_return_to');
 
-              if (!verifyRes.ok) {
-                const resJson = await verifyRes.json().catch(() => ({}));
-                // Cabut session Supabase karena akun ini bukan petugas sah
-                await supabase.auth.signOut();
+        if (!activeSession) {
+          navigate(isAdminFlow ? '/admin/login?error=auth_failed' : '/', { replace: true });
+          return;
+        }
 
-                const isInactive =
-                  verifyRes.status === 403 &&
-                  typeof resJson.message === 'string' &&
-                  resJson.message.toLowerCase().includes('dinonaktifkan');
+        // Jika login berasal dari Portal Petugas (/admin/login)
+        if (isAdminFlow) {
+          const result = await verifyAndInitializeAdmin(activeSession);
 
-                const errorCode = isInactive ? 'inactive' : 'not_registered';
-                navigate(`/admin/login?error=${errorCode}`, { replace: true });
-                return;
-              }
-
-              // Set timestamp aktivitas awal untuk 15-minute idle tracking
-              localStorage.setItem('ruangaman_admin_last_activity', Date.now().toString());
-              navigate(returnTo, { replace: true });
-              return;
-            } catch (verifyErr) {
-              console.error('[AuthCallback] Gagal menghubungi server verifikasi admin:', verifyErr);
-              await supabase.auth.signOut();
-              navigate('/admin/login?error=verify_error', { replace: true });
-              return;
-            }
+          if (!result.ok) {
+            await supabase.auth.signOut();
+            navigate(`/admin/login?error=${result.errorCode || 'not_registered'}`, {
+              replace: true,
+            });
+            return;
           }
 
-          // Alur login publik biasa (misal opsional lapor teridentifikasi)
           navigate(returnTo, { replace: true });
-        } else {
-          navigate('/', { replace: true });
+          return;
         }
+
+        // Alur login pengguna publik biasa: sinkronisasi profil & cek status petugas secara non-blocking
+        await completePublicOAuth(activeSession);
+        navigate(returnTo, { replace: true });
       } catch (err) {
         console.error('[AuthCallback] Unexpected error:', err);
-        navigate('/admin/login?error=auth_failed', { replace: true });
+        sessionStorage.removeItem('auth_return_to');
+        navigate(isAdminFlow ? '/admin/login?error=auth_failed' : '/', { replace: true });
       }
     };
 
-    handleCallback();
-  }, [navigate]);
+    void handleCallback();
+  }, [navigate, verifyAndInitializeAdmin, completePublicOAuth]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#17324D] to-[#0F9F91]">
-      <div className="text-center text-white">
-        {/* Spinner */}
-        <div className="inline-flex items-center justify-center w-16 h-16 mb-6">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#1E1912] via-[#2C2215] to-[#78350F] px-4">
+      <div className="glass-panel-dark rounded-3xl p-8 sm:p-10 text-center text-white max-w-md w-full space-y-4">
+        <div className="inline-flex items-center justify-center w-16 h-16">
           <svg
-            className="animate-spin w-12 h-12 text-[#CCFBF1]"
+            className="animate-spin w-12 h-12 text-[#FACC15]"
             fill="none"
             viewBox="0 0 24 24"
           >
@@ -110,9 +145,9 @@ export default function AuthCallback() {
             />
           </svg>
         </div>
-        <h2 className="text-xl font-semibold mb-2">Memproses masuk…</h2>
-        <p className="text-sm text-[#CCFBF1] opacity-80">
-          Mohon tunggu, kami sedang memverifikasi akun petugas Anda.
+        <h2 className="text-xl font-bold">Memproses masuk…</h2>
+        <p className="text-sm text-amber-200/80">
+          Mohon tunggu sebentar, kami sedang menyelesaikan autentikasi Google Anda.
         </p>
       </div>
     </div>

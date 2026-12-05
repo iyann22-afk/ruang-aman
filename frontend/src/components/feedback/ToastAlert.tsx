@@ -20,24 +20,24 @@ export const ToastAlert: React.FC<ToastAlertProps> = ({
 }) => {
   const configs = {
     success: {
-      bg: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+      bg: 'bg-emerald-50/85 border-emerald-200/90 text-emerald-900 backdrop-blur-md',
       icon: CheckCircle,
-      iconColor: 'text-emerald-500',
+      iconColor: 'text-emerald-600',
     },
     error: {
-      bg: 'bg-rose-50 border-rose-200 text-rose-800',
+      bg: 'bg-rose-50/85 border-rose-200/90 text-rose-900 backdrop-blur-md',
       icon: XCircle,
-      iconColor: 'text-rose-500',
+      iconColor: 'text-rose-600',
     },
     warning: {
-      bg: 'bg-amber-50 border-amber-200 text-amber-800',
+      bg: 'bg-amber-50/90 border-amber-300/80 text-amber-950 backdrop-blur-md',
       icon: AlertCircle,
-      iconColor: 'text-amber-500',
+      iconColor: 'text-amber-600',
     },
     info: {
-      bg: 'bg-sky-50 border-sky-200 text-sky-800',
+      bg: 'bg-yellow-50/90 border-yellow-300/80 text-stone-800 backdrop-blur-md',
       icon: Info,
-      iconColor: 'text-sky-500',
+      iconColor: 'text-[#D97706]',
     },
   };
 
@@ -46,12 +46,12 @@ export const ToastAlert: React.FC<ToastAlertProps> = ({
 
   return (
     <div
-      className={`flex items-start p-4 rounded-xl border shadow-xs ${config.bg} ${className}`}
+      className={`flex items-start p-4 rounded-2xl border shadow-sm ${config.bg} ${className}`}
       role="alert"
     >
       <Icon className={`w-5 h-5 mr-3 shrink-0 mt-0.5 ${config.iconColor}`} />
       <div className="flex-1 text-sm">
-        {title && <h4 className="font-semibold mb-0.5">{title}</h4>}
+        {title && <h4 className="font-bold mb-0.5">{title}</h4>}
         <p className="leading-relaxed">{message}</p>
       </div>
       {onClose && (

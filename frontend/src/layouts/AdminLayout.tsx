@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import {
   Activity,
-  AlertTriangle,
   ArrowLeft,
   Clock,
   CalendarDays,
@@ -16,9 +15,9 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { AdminProfile } from '../types/index.js';
 import { apiClient } from '../services/apiClient.js';
 import { useAuth } from '../contexts/AuthContext.js';
+import { ParallaxBackdrop } from '../components/animations/ParallaxScene.js';
 
 // Konstanta waktu sesi idle 15 menit
 const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 menit
@@ -27,7 +26,7 @@ const HEARTBEAT_INTERVAL_MS = 60 * 1000; // Heartbeat ke backend maksimal 1x / m
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
-  const { admin, isAdmin, loading, adminLoading, signOut, refreshAdmin } = useAuth();
+  const { admin, isAdmin, loading, adminLoading, signOut } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(120);
@@ -38,9 +37,7 @@ export const AdminLayout: React.FC = () => {
   useEffect(() => {
     if (loading || adminLoading) return;
 
-    // Jika belum login atau bukan admin terverifikasi
     if (!isAdmin || !admin) {
-      // Cek apakah ada demo token di localStorage
       const demoToken = localStorage.getItem('ruangaman_admin_token');
       if (!demoToken) {
         navigate('/admin/login', { replace: true });
@@ -48,7 +45,6 @@ export const AdminLayout: React.FC = () => {
       }
     }
 
-    // Jika admin terdaftar tapi statusnya dinonaktifkan
     if (admin && !admin.is_active) {
       signOut().finally(() => {
         navigate('/admin/login?error=inactive', { replace: true });
@@ -56,20 +52,17 @@ export const AdminLayout: React.FC = () => {
       return;
     }
 
-    // Pastikan timestamp aktivitas awal tercatat
     if (!localStorage.getItem('ruangaman_admin_last_activity')) {
       localStorage.setItem('ruangaman_admin_last_activity', Date.now().toString());
     }
   }, [admin, isAdmin, loading, adminLoading, navigate, signOut]);
 
   // 2. Listener interaksi pengguna aktif (click, keydown, scroll, touch)
-  // Tidak menganggap polling atau background timer sebagai aktivitas pengguna
   useEffect(() => {
     const handleUserActivity = () => {
       const now = Date.now();
       localStorage.setItem('ruangaman_admin_last_activity', now.toString());
 
-      // Kirim heartbeat ke backend secara throttled (maksimal 1x per menit)
       if (now - lastHeartbeatRef.current > HEARTBEAT_INTERVAL_MS) {
         lastHeartbeatRef.current = now;
         apiClient.sendHeartbeat().catch(() => {});
@@ -97,11 +90,9 @@ export const AdminLayout: React.FC = () => {
       const elapsed = now - lastActivity;
 
       if (elapsed >= IDLE_TIMEOUT_MS) {
-        // Menit ke-15 idle tercapai -> auto logout
         setShowWarningModal(false);
         handleIdleLogout();
       } else if (elapsed >= WARNING_TIMEOUT_MS) {
-        // Menit ke-13 tercapai -> tampilkan modal peringatan dengan sisa detik
         const remaining = Math.max(0, Math.ceil((IDLE_TIMEOUT_MS - elapsed) / 1000));
         setCountdownSeconds(remaining);
         setShowWarningModal(true);
@@ -135,7 +126,6 @@ export const AdminLayout: React.FC = () => {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [navigate, isAdmin]);
 
-  // Handler auto-logout karena idle
   const handleIdleLogout = async () => {
     try {
       await signOut();
@@ -145,7 +135,6 @@ export const AdminLayout: React.FC = () => {
     navigate('/admin/login?error=idle_timeout', { replace: true });
   };
 
-  // Handler tombol "Tetap Masuk" pada modal peringatan
   const handleStayLoggedIn = () => {
     const now = Date.now();
     localStorage.setItem('ruangaman_admin_last_activity', now.toString());
@@ -154,7 +143,6 @@ export const AdminLayout: React.FC = () => {
     apiClient.sendHeartbeat().catch(() => {});
   };
 
-  // Handler logout manual
   const handleLogout = async () => {
     try {
       const res = await signOut();
@@ -181,7 +169,6 @@ export const AdminLayout: React.FC = () => {
     }
   };
 
-  // Menu navigasi dinamis berdasarkan role
   const menuItems = [
     { name: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Jadwal Konseling', to: '/admin/jadwal-konseling', icon: CalendarDays },
@@ -197,10 +184,10 @@ export const AdminLayout: React.FC = () => {
 
   if (loading || adminLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+      <div className="min-h-screen bg-[#1E1912] flex items-center justify-center text-white">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[#0F9F91] border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-sm font-medium text-slate-400">Memverifikasi Hak Akses Petugas...</p>
+          <div className="w-10 h-10 border-4 border-[#FACC15] border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-sm font-medium text-amber-200/80">Memverifikasi Hak Akses Petugas...</p>
         </div>
       </div>
     );
@@ -211,12 +198,20 @@ export const AdminLayout: React.FC = () => {
   const formattedCountdown = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 
   return (
-    <div className="min-h-screen flex bg-slate-100/80 text-[#17324D] relative">
+    <div className="min-h-screen flex text-[#271F16] relative overflow-x-hidden">
+      {/* Sunlit Warm Mesh + Parallax Backdrop for Admin Panel */}
+      <div className="mesh-gradient-bg" aria-hidden="true">
+        <div className="mesh-blob mesh-blob-1"></div>
+        <div className="mesh-blob mesh-blob-2"></div>
+        <div className="mesh-blob mesh-blob-3"></div>
+      </div>
+      <ParallaxBackdrop />
+
       {/* === MODAL PERINGATAN IDLE TIMEOUT 13 MENIT === */}
       {showWarningModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5">
-            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fadeIn">
+          <div className="glass-panel-dark rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-yellow-400/15 border border-yellow-400/35 flex items-center justify-center mx-auto text-[#FACC15]">
               <Clock className="w-8 h-8 animate-pulse" />
             </div>
 
@@ -224,15 +219,14 @@ export const AdminLayout: React.FC = () => {
               <h3 className="text-xl font-bold text-white tracking-tight">
                 Sesi Anda Hampir Berakhir
               </h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-stone-300 leading-relaxed">
                 Demi melindungi kerahasiaan data laporan korban, sesi akan ditutup otomatis karena tidak ada aktivitas selama 15 menit.
               </p>
             </div>
 
-            {/* Countdown Badge */}
-            <div className="py-3 px-6 rounded-2xl bg-slate-800 border border-slate-700/80 inline-block">
-              <span className="text-xs text-slate-400 block mb-1">Waktu tersisa sebelum logout:</span>
-              <span className="text-3xl font-mono font-black text-amber-400">
+            <div className="py-3 px-6 rounded-2xl bg-black/35 border border-yellow-400/25 inline-block">
+              <span className="text-xs text-stone-400 block mb-1">Waktu tersisa sebelum logout:</span>
+              <span className="text-3xl font-mono font-black text-[#FACC15]">
                 {formattedCountdown}
               </span>
             </div>
@@ -241,14 +235,14 @@ export const AdminLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleStayLoggedIn}
-                className="flex-1 py-3 px-4 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-[#0F9F91] to-[#0B7A6F] hover:shadow-lg hover:shadow-[#0F9F91]/25 transition-all"
+                className="flex-1 py-3 px-4 rounded-xl font-bold text-xs btn-warm-gold"
               >
                 Tetap Masuk
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="py-3 px-4 rounded-xl font-semibold text-xs text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white transition-colors"
+                className="py-3 px-4 rounded-xl font-semibold text-xs text-stone-200 bg-white/10 hover:bg-white/15 hover:text-white transition-colors"
               >
                 Keluar Sekarang
               </button>
@@ -257,8 +251,8 @@ export const AdminLayout: React.FC = () => {
         </div>
       )}
 
-      {/* Sidebar Desktop */}
-      <aside className="hidden lg:flex lg:flex-col w-64 bg-[#17324D] text-white border-r border-slate-700/50 shadow-xl shrink-0">
+      {/* Sidebar Desktop (Warm Espresso Liquid Glass) */}
+      <aside className="hidden lg:flex lg:flex-col w-68 glass-panel-dark text-white border-r border-yellow-300/15 shadow-2xl shrink-0">
         {/* Brand */}
         <div className="p-6 border-b border-white/10 flex items-center gap-3">
           <img
@@ -267,19 +261,19 @@ export const AdminLayout: React.FC = () => {
             className="w-10 h-10 drop-shadow-sm"
           />
           <div>
-            <span className="text-lg font-bold tracking-tight text-white">
-              RUANG<span className="text-[#0F9F91]">AMAN</span>
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              RUANG<span className="text-[#FACC15]">AMAN</span>
             </span>
-            <span className="block text-[10px] font-semibold tracking-wider text-emerald-300 uppercase">
+            <span className="block text-[10px] font-semibold tracking-wider text-yellow-200/80 uppercase">
               Panel Satgas &amp; BK
             </span>
           </div>
         </div>
 
-        {/* Demo Notice Banner — hanya jika demo auth lokal aktif */}
+        {/* Demo Notice Banner */}
         {localStorage.getItem('ruangaman_admin_token') && (
-          <div className="mx-4 mt-4 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs flex items-start gap-2">
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="mx-4 mt-4 p-2.5 rounded-xl bg-yellow-400/10 border border-yellow-400/25 text-yellow-100 text-xs flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 text-[#FACC15] shrink-0 mt-0.5" />
             <span>
               <strong>SESI DEMO LOKAL</strong>
               <br />
@@ -297,10 +291,10 @@ export const AdminLayout: React.FC = () => {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-[#0F9F91] text-white font-semibold shadow-sm'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      ? 'btn-warm-gold font-bold'
+                      : 'text-stone-300 hover:bg-white/10 hover:text-[#FDE047]'
                   }`
                 }
               >
@@ -312,14 +306,14 @@ export const AdminLayout: React.FC = () => {
         </nav>
 
         {/* Footer Admin User & Logout */}
-        <div className="p-4 border-t border-white/10 bg-black/10">
+        <div className="p-4 border-t border-white/10 bg-black/20">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center font-bold text-xs text-[#0F9F91]">
+            <div className="w-9 h-9 rounded-full bg-yellow-400/20 border border-yellow-300/35 flex items-center justify-center font-bold text-xs text-[#FDE047]">
               {admin?.full_name?.charAt(0) || 'A'}
             </div>
             <div className="truncate flex-1">
               <p className="text-xs font-semibold text-white truncate">{admin?.full_name}</p>
-              <p className="text-[10px] text-emerald-300 font-semibold uppercase tracking-wider">
+              <p className="text-[10px] text-[#FACC15] font-semibold uppercase tracking-wider">
                 {getRoleLabel(admin?.role)}
               </p>
             </div>
@@ -327,7 +321,7 @@ export const AdminLayout: React.FC = () => {
           <div className="flex gap-2">
             <Link
               to="/"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-slate-300 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-white/8 hover:bg-white/15 text-xs text-stone-200 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Situs Publik</span>
@@ -335,7 +329,7 @@ export const AdminLayout: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center justify-center p-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 transition-colors"
+              className="inline-flex items-center justify-center p-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 transition-colors cursor-pointer"
               title="Keluar Sesi Petugas"
             >
               <LogOut className="w-4 h-4" />
@@ -346,32 +340,32 @@ export const AdminLayout: React.FC = () => {
 
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header */}
-        <header className="sticky top-0 z-30 h-16 glass-panel border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between">
+        {/* Top Frosted Glass Header */}
+        <header className="sticky top-0 z-30 h-16 glass-panel border-b border-white/80 px-4 sm:px-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg bg-white border border-slate-200 text-[#17324D]"
+              className="lg:hidden p-2 rounded-xl bg-white/80 border border-amber-200 text-[#271F16]"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h2 className="text-sm sm:text-base font-bold text-[#17324D] hidden sm:block">
+            <h2 className="text-sm sm:text-base font-extrabold text-[#271F16] hidden sm:block">
               Sistem Manajemen Kasus &amp; Pemulihan
             </h2>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <Activity className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100/85 text-amber-900 border border-amber-300/70">
+              <Activity className="w-3.5 h-3.5 text-[#D97706]" />
               <span>Sesi Aman Aktif</span>
             </span>
 
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <span className="text-xs font-semibold text-[#17324D] hidden md:inline">
+            <div className="flex items-center gap-2 pl-2 border-l border-amber-900/15">
+              <span className="text-xs font-bold text-[#271F16] hidden md:inline">
                 {admin?.full_name}
               </span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-200 text-[#17324D]">
+              <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-yellow-200/80 text-amber-950 border border-yellow-400/50">
                 {getRoleLabel(admin?.role)}
               </span>
             </div>
@@ -382,12 +376,12 @@ export const AdminLayout: React.FC = () => {
         {mobileSidebarOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <div
-              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/55 backdrop-blur-xs"
               onClick={() => setMobileSidebarOpen(false)}
             />
-            <div className="relative w-72 max-w-full bg-[#17324D] text-white flex flex-col h-full z-10 p-4">
+            <div className="relative w-72 max-w-full glass-panel-dark text-white flex flex-col h-full z-10 p-4">
               <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                <span className="font-bold text-lg">Menu Petugas</span>
+                <span className="font-bold text-lg text-[#FDE047]">Menu Petugas</span>
                 <button
                   type="button"
                   onClick={() => setMobileSidebarOpen(false)}
@@ -397,7 +391,7 @@ export const AdminLayout: React.FC = () => {
                 </button>
               </div>
 
-              <nav className="flex-1 py-4 space-y-1">
+              <nav className="flex-1 py-4 space-y-1.5">
                 {menuItems.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -408,8 +402,8 @@ export const AdminLayout: React.FC = () => {
                       className={({ isActive }) =>
                         `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
                           isActive
-                            ? 'bg-[#0F9F91] text-white font-semibold'
-                            : 'text-slate-300 hover:bg-white/10'
+                            ? 'btn-warm-gold font-bold'
+                            : 'text-stone-300 hover:bg-white/10'
                         }`
                       }
                     >
@@ -424,7 +418,7 @@ export const AdminLayout: React.FC = () => {
                 <Link
                   to="/"
                   onClick={() => setMobileSidebarOpen(false)}
-                  className="flex items-center gap-2 py-2 px-3 rounded-lg bg-white/5 text-xs text-slate-300"
+                  className="flex items-center gap-2 py-2 px-3 rounded-lg bg-white/8 text-xs text-stone-200"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Kembali ke Website Publik</span>

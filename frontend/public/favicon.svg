@@ -1,28 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <defs>
     <linearGradient id="favShieldGrad" x1="15%" y1="10%" x2="85%" y2="90%">
-      <stop offset="0%" stop-color="#0F9F91" />
-      <stop offset="50%" stop-color="#0B7A6F" />
-      <stop offset="100%" stop-color="#17324D" />
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
     </linearGradient>
   </defs>
 
-  <!-- Outer Protective Shield -->
   <path d="M50 8 C72 8, 86 15, 86 24 C86 60, 68 82, 50 92 C32 82, 14 60, 14 24 C14 15, 28 8, 50 8 Z"
         fill="url(#favShieldGrad)" />
-
-  <!-- Left Caring Hand -->
   <path d="M30 45 C29 57, 37 68, 50 75 C45 65, 43 55, 44 43 C44 38, 42 33, 38 31 C34 29, 30 36, 30 45 Z"
         fill="#FFFFFF" />
-
-  <!-- Right Caring Hand -->
   <path d="M70 45 C71 57, 63 68, 50 75 C55 65, 57 55, 56 43 C56 38, 58 33, 62 31 C66 29, 70 36, 70 45 Z"
-        fill="#CCFBF1" />
-
-  <!-- Heart & Sprout -->
+        fill="#FEF9C3" />
   <path d="M50 58 C48 50, 40 42, 40 35 C40 30, 44 27, 48 29 C49 30, 50 32, 50 32 C50 32, 51 30, 52 29 C56 27, 60 30, 60 35 C60 42, 52 50, 50 58 Z"
-        fill="#34D399" />
-
-  <!-- Light Dot -->
+        fill="#271F16" />
   <circle cx="50" cy="26" r="2.5" fill="#FFFFFF" />
 </svg>

@@ -27,35 +27,35 @@ export const ParticlesBackground: React.FC = () => {
   }
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[-1] overflow-hidden opacity-60">
+    <div className="fixed inset-0 pointer-events-none z-[-1] overflow-hidden opacity-70">
       <Particles
         id="tsparticles"
         options={{
           fpsLimit: 60,
           particles: {
             number: {
-              value: 28, // lightweight for mobile & performance
+              value: 30,
               density: {
                 enable: true,
-                width: 800,
-                height: 800,
+                width: 850,
+                height: 850,
               },
             },
             color: {
-              value: ['#0F9F91', '#38BDF8', '#94A3B8'],
+              value: ['#FACC15', '#F59E0B', '#D97706', '#FDE047'],
             },
             shape: {
               type: 'circle',
             },
             opacity: {
-              value: { min: 0.15, max: 0.4 },
+              value: { min: 0.16, max: 0.45 },
             },
             size: {
-              value: { min: 2, max: 5 },
+              value: { min: 2, max: 5.5 },
             },
             move: {
               enable: true,
-              speed: 0.8,
+              speed: 0.7,
               direction: 'none',
               random: true,
               straight: false,
@@ -73,10 +73,10 @@ export const ParticlesBackground: React.FC = () => {
             },
             modes: {
               bubble: {
-                distance: 120,
-                size: 7,
+                distance: 130,
+                size: 7.5,
                 duration: 2,
-                opacity: 0.8,
+                opacity: 0.85,
               },
             },
           },

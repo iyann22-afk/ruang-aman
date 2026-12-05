@@ -9,7 +9,7 @@ interface TiltCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const TiltCard: React.FC<TiltCardProps> = ({
   children,
-  maxTilt = 7, // 6-8 degrees soft 3D effect
+  maxTilt = 8,
   className = '',
   ...props
 }) => {
@@ -22,11 +22,12 @@ export const TiltCard: React.FC<TiltCardProps> = ({
     if (el && !prefersReducedMotion) {
       VanillaTilt.init(el, {
         max: maxTilt,
-        speed: 400,
+        speed: 450,
         glare: true,
-        'max-glare': 0.15,
-        scale: 1.02,
-        perspective: 1000,
+        'max-glare': 0.24,
+        scale: 1.025,
+        perspective: 1100,
+        gyroscope: true,
       });
     }
 
@@ -38,7 +39,7 @@ export const TiltCard: React.FC<TiltCardProps> = ({
   }, [maxTilt]);
 
   return (
-    <div ref={cardRef} className={`transform-gpu ${className}`} {...props}>
+    <div ref={cardRef} className={`transform-gpu preserve-3d ${className}`} {...props}>
       {children}
     </div>
   );

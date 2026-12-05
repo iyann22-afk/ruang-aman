@@ -8,14 +8,13 @@ import {
   Shield,
   ShieldAlert,
   Sparkles,
-  AlertTriangle,
   Clock,
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient.js';
 import { ToastAlert } from '../../components/feedback/ToastAlert.js';
 import { useAuth } from '../../contexts/AuthContext.js';
+import { ParallaxBackdrop, ParallaxLayer } from '../../components/animations/ParallaxScene.js';
 
-// Demo login hanya aktif di development atau ketika VITE_ENABLE_DEMO_AUTH=true
 const isDemoEnabled =
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_AUTH === 'true';
 
@@ -30,7 +29,6 @@ export const LoginAdmin: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'warning' | 'error' | 'info'; title: string; message: string } | null>(null);
 
-  // Periksa apakah ada error/notice dari query params (misal auto-logout atau bukan petugas)
   useEffect(() => {
     const errParam = searchParams.get('error');
     if (errParam === 'idle_timeout') {
@@ -87,7 +85,6 @@ export const LoginAdmin: React.FC = () => {
     }
   }, [searchParams]);
 
-  // Auto-redirect jika pengguna sudah login dan merupakan petugas aktif (tanpa parameter peringatan/logout)
   useEffect(() => {
     const errParam = searchParams.get('error');
     const warningParam = searchParams.get('warning');
@@ -134,34 +131,42 @@ export const LoginAdmin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Background Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[#0F9F91]/15 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3 z-10">
-        <img src="/images/logo-ruangaman.svg" alt="Logo RUANGAMAN" className="w-16 h-16 mx-auto drop-shadow-md" />
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-          Portal Petugas Satgas &amp; BK
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-400">
-          Akses terbatas untuk penanganan kasus perundungan dan kekerasan sekolah.
-        </p>
+    <div className="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Sunlit Warm Mesh + Multi-Plane Parallax */}
+      <div className="mesh-gradient-bg" aria-hidden="true">
+        <div className="mesh-blob mesh-blob-1"></div>
+        <div className="mesh-blob mesh-blob-2"></div>
+        <div className="mesh-blob mesh-blob-3"></div>
       </div>
+      <ParallaxBackdrop />
+
+      <ParallaxLayer speed={-0.03} mouseFactor={8}>
+        <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3 z-10">
+          <img src="/images/logo-ruangaman.svg" alt="Logo RUANGAMAN" className="w-16 h-16 mx-auto drop-shadow-md" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#271F16] tracking-tight">
+            Portal Petugas Satgas &amp; BK
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-600">
+            Akses terbatas untuk penanganan kasus perundungan dan kekerasan sekolah.
+          </p>
+        </div>
+      </ParallaxLayer>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md z-10">
-        <div className="bg-slate-800/90 backdrop-blur-xl py-8 px-6 sm:px-10 rounded-3xl border border-slate-700/80 shadow-2xl space-y-6">
-
+        <div className="glass-panel py-8 px-6 sm:px-10 rounded-3xl shadow-2xl space-y-6">
           {notice && (
             <div className={`p-4 rounded-2xl border text-xs space-y-1.5 ${
               notice.type === 'warning'
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+                ? 'bg-amber-100/80 border-amber-300 text-amber-950'
+                : notice.type === 'info'
+                ? 'bg-yellow-50/90 border-yellow-300 text-stone-800'
+                : 'bg-rose-50/90 border-rose-200 text-rose-900'
             }`}>
               <div className="flex items-center gap-2 font-bold">
-                {notice.type === 'warning' ? (
-                  <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                {notice.type === 'warning' || notice.type === 'info' ? (
+                  <Clock className="w-4 h-4 text-[#D97706] shrink-0" />
                 ) : (
-                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+                  <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
                 )}
                 <span>{notice.title}</span>
               </div>
@@ -178,11 +183,11 @@ export const LoginAdmin: React.FC = () => {
             type="button"
             onClick={handleGoogleLogin}
             disabled={googleLoading}
-            className="w-full inline-flex items-center justify-center gap-3 py-3.5 px-4 rounded-xl font-semibold text-sm text-slate-800 bg-white hover:bg-slate-100 disabled:opacity-50 transition-all border border-slate-200 shadow-sm"
+            className="w-full inline-flex items-center justify-center gap-3 py-3.5 px-4 rounded-2xl font-bold text-sm text-[#271F16] bg-white/90 hover:bg-white disabled:opacity-50 transition-all border border-amber-300/80 hover:border-amber-400 shadow-sm hover:shadow-md cursor-pointer"
           >
             {googleLoading ? (
               <>
-                <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-[#D97706] border-t-transparent rounded-full animate-spin" />
                 <span>Menghubungkan ke Google…</span>
               </>
             ) : (
@@ -199,9 +204,9 @@ export const LoginAdmin: React.FC = () => {
           </button>
 
           {/* Info Google admin */}
-          <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-200">
+          <div className="p-3.5 rounded-2xl bg-yellow-100/65 border border-yellow-300/80 text-xs text-amber-950">
             <div className="flex items-start gap-2">
-              <Shield className="w-3.5 h-3.5 mt-0.5 text-blue-400 flex-shrink-0" />
+              <Shield className="w-4 h-4 mt-0.5 text-[#D97706] flex-shrink-0" />
               <span>
                 Akun Google Anda harus sudah <strong>terdaftar oleh Super Admin</strong> sebagai petugas RUANGAMAN.
                 Akun Google biasa tidak mendapat akses dashboard secara otomatis.
@@ -212,77 +217,76 @@ export const LoginAdmin: React.FC = () => {
           {/* === DEMO SECTION — hanya tampil di development === */}
           {isDemoEnabled && (
             <>
-              {/* Divider */}
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-700" />
+                  <div className="w-full border-t border-amber-900/15" />
                 </div>
                 <div className="relative flex justify-center text-xs">
-                  <span className="bg-slate-800 px-3 text-slate-500">atau masuk dengan akun demo</span>
+                  <span className="bg-[#FFFBEB] px-3 text-stone-500 font-medium rounded-full">
+                    atau masuk dengan akun demo
+                  </span>
                 </div>
               </div>
 
-              {/* Demo Credentials Quick Switcher */}
-              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200 space-y-2">
-                <div className="flex items-center gap-1.5 font-bold text-amber-400">
-                  <Sparkles className="w-4 h-4" />
+              <div className="p-4 rounded-2xl glass-subcard border border-amber-300/70 text-xs text-stone-700 space-y-2">
+                <div className="flex items-center gap-1.5 font-extrabold text-[#B45309]">
+                  <Sparkles className="w-4 h-4 text-[#D97706]" />
                   <span>AKUN DEMO (Klik untuk Isi Cepat):</span>
                 </div>
                 <div className="grid grid-cols-1 gap-1.5 pt-1">
                   <button type="button" onClick={() => setDemoAccount('admin@ruangaman.id')}
-                    className="text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors flex justify-between items-center">
-                    <span>admin@ruangaman.id</span>
-                    <span className="text-[10px] font-bold text-[#0F9F91]">Super Admin</span>
+                    className="text-left px-3 py-2 rounded-xl bg-white/80 hover:bg-yellow-100/70 border border-amber-200/70 transition-colors flex justify-between items-center cursor-pointer">
+                    <span className="font-mono text-[#271F16]">admin@ruangaman.id</span>
+                    <span className="text-[10px] font-extrabold text-[#B45309]">Super Admin</span>
                   </button>
                   <button type="button" onClick={() => setDemoAccount('casemanager@ruangaman.id')}
-                    className="text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors flex justify-between items-center">
-                    <span>casemanager@ruangaman.id</span>
-                    <span className="text-[10px] font-bold text-sky-400">Case Manager</span>
+                    className="text-left px-3 py-2 rounded-xl bg-white/80 hover:bg-yellow-100/70 border border-amber-200/70 transition-colors flex justify-between items-center cursor-pointer">
+                    <span className="font-mono text-[#271F16]">casemanager@ruangaman.id</span>
+                    <span className="text-[10px] font-extrabold text-amber-700">Case Manager</span>
                   </button>
                   <button type="button" onClick={() => setDemoAccount('counselor@ruangaman.id')}
-                    className="text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors flex justify-between items-center">
-                    <span>counselor@ruangaman.id</span>
-                    <span className="text-[10px] font-bold text-purple-400">Guru BK</span>
+                    className="text-left px-3 py-2 rounded-xl bg-white/80 hover:bg-yellow-100/70 border border-amber-200/70 transition-colors flex justify-between items-center cursor-pointer">
+                    <span className="font-mono text-[#271F16]">counselor@ruangaman.id</span>
+                    <span className="text-[10px] font-extrabold text-orange-700">Guru BK</span>
                   </button>
                 </div>
-                <p className="text-[10px] text-amber-300/80 pt-1">
-                  Password default demo: <code className="font-mono bg-black/30 px-1 py-0.5 rounded">PasswordDemo123!</code>
+                <p className="text-[10px] text-stone-500 pt-1">
+                  Password default demo: <code className="font-mono bg-amber-100/80 text-amber-950 px-1.5 py-0.5 rounded">PasswordDemo123!</code>
                 </p>
               </div>
 
-              {/* Email + Password Form */}
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-300">Email Petugas</label>
+                  <label className="block text-xs font-bold text-[#271F16]">Email Petugas</label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-4 h-4 text-[#D97706] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="email" required value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="admin@ruangaman.id"
-                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:ring-2 focus:ring-[#0F9F91] focus:border-transparent outline-hidden"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl glass-input text-sm text-[#271F16]"
                     />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-300">Password</label>
+                  <label className="block text-xs font-bold text-[#271F16]">Password</label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Lock className="w-4 h-4 text-[#D97706] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="password" required value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:ring-2 focus:ring-[#0F9F91] focus:border-transparent outline-hidden"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl glass-input text-sm text-[#271F16]"
                     />
                   </div>
                 </div>
                 <button
                   type="submit" disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-[#0F9F91] to-[#0B7A6F] hover:shadow-lg hover:shadow-[#0F9F91]/25 disabled:opacity-50 transition-all mt-2"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-extrabold text-sm btn-warm-gold disabled:opacity-50 mt-2 cursor-pointer"
                 >
                   {loading ? (
                     <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-[#271F16] border-t-transparent rounded-full animate-spin" />
                       <span>Memverifikasi...</span>
                     </>
                   ) : (
@@ -298,7 +302,7 @@ export const LoginAdmin: React.FC = () => {
 
           <div className="text-center pt-2">
             <button type="button" onClick={() => navigate('/')}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors">
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-[#B45309] transition-colors cursor-pointer">
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Kembali ke Website Publik RUANGAMAN</span>
             </button>

@@ -43,7 +43,7 @@ export const router = createBrowserRouter([
   {
     path: '/auth/callback',
     element: (
-      <React.Suspense fallback={<div className="min-h-screen bg-[#17324D]" />}>
+      <React.Suspense fallback={<div className="min-h-screen bg-[#FFFDF5]" />}>
         <AuthCallback />
       </React.Suspense>
     ),

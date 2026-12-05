@@ -5,6 +5,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { supabase } from '../lib/supabase';
@@ -23,6 +24,12 @@ export interface SignOutResult {
   error?: string;
 }
 
+export interface VerifyAdminLoginResult {
+  ok: boolean;
+  admin?: AdminProfile;
+  errorCode?: 'inactive' | 'not_registered' | 'verify_error';
+}
+
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
@@ -34,6 +41,8 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<SignOutResult>;
   refreshAdmin: () => Promise<AdminProfile | null>;
+  verifyAndInitializeAdmin: (activeSession: Session) => Promise<VerifyAdminLoginResult>;
+  completePublicOAuth: (activeSession: Session) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -47,41 +56,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [adminLoading, setAdminLoading] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
+  // Sequence counter mencegah respons lama (stale) menimpa hasil verifikasi terbaru
+  const verifySeqRef = useRef(0);
+
   // Cek apakah user adalah admin terdaftar & aktif
   const checkAdminStatus = useCallback(
     async (accessToken?: string, options?: { initSession?: boolean }): Promise<AdminProfile | null> => {
+      const seq = ++verifySeqRef.current;
       setAdminLoading(true);
       try {
-        // 1. Cek token Supabase jika ada
         let token = accessToken;
         if (!token) {
           const { data } = await supabase.auth.getSession();
           token = data.session?.access_token;
         }
 
-        // 2. Jika tidak ada Supabase token, cek apakah ada token demo (development)
         if (!token) {
           const demoToken = localStorage.getItem('ruangaman_admin_token');
           if (demoToken) {
             try {
               const profileData = await apiClient.getAdminProfile();
+              if (seq !== verifySeqRef.current) return null;
               setAdmin(profileData);
               setIsAdmin(true);
               return profileData;
             } catch {
+              if (seq !== verifySeqRef.current) return null;
               localStorage.removeItem('ruangaman_admin_token');
               setAdmin(null);
               setIsAdmin(false);
               return null;
             }
           }
+          if (seq !== verifySeqRef.current) return null;
           setAdmin(null);
           setIsAdmin(false);
           return null;
         }
 
-        // 3. Verifikasi token Supabase ke endpoint backend /admin/auth/verify
-        // Gunakan parameter ?init=true HANYA jika diminta (misal alur SIGNED_IN)
         const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
         const initParam = options?.initSession ? '?init=true' : '';
         const res = await fetch(`${apiBase}/admin/auth/verify${initParam}`, {
@@ -90,6 +102,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             Authorization: `Bearer ${token}`,
           },
         });
+
+        if (seq !== verifySeqRef.current) return null;
 
         if (res.ok) {
           const json = await res.json();
@@ -110,24 +124,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return null;
         }
       } catch (err) {
+        if (seq !== verifySeqRef.current) return null;
         console.warn('[AuthContext] Gagal verifikasi status admin:', err);
         setIsAdmin(false);
         setAdmin(null);
         return null;
       } finally {
-        setAdminLoading(false);
+        if (seq === verifySeqRef.current) {
+          setAdminLoading(false);
+        }
       }
     },
     []
   );
 
-  // Sinkronisasi profil pengguna ke backend setelah login Google berhasil.
-  // Endpoint backend melakukan upsert tanpa mengganti UUID primary key.
+  // Sinkronisasi profil pengguna ke backend setelah login Google berhasil
   const syncUserProfile = useCallback(async (accessToken: string, authUser: User) => {
     try {
       const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
-      // Ambil nama dan avatar dari metadata Google OAuth
       const fullName =
         authUser.user_metadata?.full_name ||
         authUser.user_metadata?.name ||
@@ -151,99 +166,174 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfile(result.profile as UserProfile);
       }
     } catch {
-      // Profil sync gagal tidak memblokir akses
       console.warn('[AuthContext] Gagal sinkronisasi profil pengguna');
     }
   }, []);
 
-  useEffect(() => {
-    // Ambil session awal
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.access_token && session.user) {
-        checkAdminStatus(session.access_token, { initSession: false });
-        syncUserProfile(session.access_token, session.user);
-      } else {
-        // Cek apakah ada demo token
-        checkAdminStatus();
-      }
+  /**
+   * Dipanggil oleh AuthCallback setelah Google OAuth selesai untuk alur login petugas.
+   * Memperbarui state AuthContext secara atomik SEBELUM navigasi ke /admin/dashboard,
+   * sehingga AdminLayout langsung mengenali sesi valid tanpa redirect berulang.
+   */
+  const verifyAndInitializeAdmin = useCallback(
+    async (activeSession: Session): Promise<VerifyAdminLoginResult> => {
+      const seq = ++verifySeqRef.current;
+      setSession(activeSession);
+      setUser(activeSession.user);
+      setAdminLoading(true);
       setLoading(false);
-    });
 
-    // Subscribe perubahan auth state dengan penanganan event terpisah
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        switch (event) {
-          case 'TOKEN_REFRESHED': {
-            // PENTING: TOKEN_REFRESHED hanya memperbarui state session dan user.
-            // TIDAK boleh memanggil endpoint yang menjalankan touchSession().
-            // TIDAK boleh mereset waktu idle atau timestamp aktivitas.
-            setSession(session);
-            setUser(session?.user ?? null);
-            setLoading(false);
-            break;
-          }
+      try {
+        const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+        const verifyRes = await fetch(`${apiBase}/admin/auth/verify?init=true`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${activeSession.access_token}`,
+          },
+        });
 
-          case 'SIGNED_OUT': {
-            // SIGNED_OUT harus membersihkan seluruh state admin dan kredensial lokal
-            setSession(null);
-            setUser(null);
+        if (!verifyRes.ok) {
+          const resJson = await verifyRes.json().catch(() => ({}));
+          if (seq === verifySeqRef.current) {
             setIsAdmin(false);
             setAdmin(null);
-            setProfile(null);
-            localStorage.removeItem('ruangaman_admin_token');
-            localStorage.removeItem('ruangaman_admin_last_activity');
-            sessionStorage.removeItem('auth_return_to');
+            setAdminLoading(false);
+          }
+
+          const isInactive =
+            verifyRes.status === 403 &&
+            typeof resJson.message === 'string' &&
+            resJson.message.toLowerCase().includes('dinonaktifkan');
+
+          return {
+            ok: false,
+            errorCode: isInactive ? 'inactive' : 'not_registered',
+          };
+        }
+
+        const json = await verifyRes.json();
+        const adminData: AdminProfile = {
+          id: json.admin.id,
+          full_name: json.admin.full_name,
+          email: json.admin.email,
+          role: json.admin.role,
+          is_active: json.admin.is_active,
+          permissions: json.admin.permissions || [],
+        };
+
+        localStorage.setItem('ruangaman_admin_last_activity', Date.now().toString());
+        if (seq === verifySeqRef.current) {
+          setIsAdmin(true);
+          setAdmin(adminData);
+          setAdminLoading(false);
+        }
+
+        // Sinkronisasi profil pengguna secara non-blocking
+        void syncUserProfile(activeSession.access_token, activeSession.user);
+
+        return { ok: true, admin: adminData };
+      } catch (err) {
+        console.error('[AuthContext] Gagal memverifikasi admin saat callback:', err);
+        if (seq === verifySeqRef.current) {
+          setIsAdmin(false);
+          setAdmin(null);
+          setAdminLoading(false);
+        }
+        return { ok: false, errorCode: 'verify_error' };
+      }
+    },
+    [syncUserProfile]
+  );
+
+  useEffect(() => {
+    // Gunakan single source of truth melalui onAuthStateChange
+    // (Supabase JS v2 selalu memancarkan INITIAL_SESSION saat mount)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+      const isOnAuthCallback = window.location.pathname === '/auth/callback';
+
+      switch (event) {
+        case 'TOKEN_REFRESHED': {
+          // PENTING: TOKEN_REFRESHED hanya memperbarui state session dan user.
+          // TIDAK boleh memanggil touchSession() dan TIDAK mereset idle timer.
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+          setLoading(false);
+          break;
+        }
+
+        case 'SIGNED_OUT': {
+          verifySeqRef.current++;
+          setSession(null);
+          setUser(null);
+          setIsAdmin(false);
+          setAdmin(null);
+          setProfile(null);
+          setAdminLoading(false);
+          localStorage.removeItem('ruangaman_admin_token');
+          localStorage.removeItem('ruangaman_admin_last_activity');
+          sessionStorage.removeItem('auth_return_to');
+          setLoading(false);
+          break;
+        }
+
+        case 'INITIAL_SESSION': {
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+
+          // Jika berada di /auth/callback, biarkan AuthCallback yang mengatur
+          // verifikasi & inisialisasi sesi sekali saja tanpa race condition.
+          if (isOnAuthCallback) {
             setLoading(false);
             break;
           }
 
-          case 'INITIAL_SESSION': {
-            setSession(session);
-            setUser(session?.user ?? null);
-            if (session?.access_token && session.user) {
-              // Verifikasi read-only tanpa touchSession
-              await checkAdminStatus(session.access_token, { initSession: false });
-              await syncUserProfile(session.access_token, session.user);
-            } else {
-              await checkAdminStatus();
-            }
+          if (nextSession?.access_token && nextSession.user) {
+            await checkAdminStatus(nextSession.access_token, { initSession: false });
+            void syncUserProfile(nextSession.access_token, nextSession.user);
+          } else {
+            await checkAdminStatus();
+          }
+          setLoading(false);
+          break;
+        }
+
+        case 'SIGNED_IN': {
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+
+          if (isOnAuthCallback) {
             setLoading(false);
             break;
           }
 
-          case 'SIGNED_IN': {
-            setSession(session);
-            setUser(session?.user ?? null);
-            if (session?.access_token && session.user) {
-              // Login awal: inisialisasi sesi admin & sinkronisasi profil
-              await checkAdminStatus(session.access_token, { initSession: true });
-              await syncUserProfile(session.access_token, session.user);
-            }
-            setLoading(false);
-            break;
+          if (nextSession?.access_token && nextSession.user) {
+            await checkAdminStatus(nextSession.access_token, { initSession: true });
+            void syncUserProfile(nextSession.access_token, nextSession.user);
           }
+          setLoading(false);
+          break;
+        }
 
-          case 'USER_UPDATED': {
-            setSession(session);
-            setUser(session?.user ?? null);
-            if (session?.access_token && session.user) {
-              await syncUserProfile(session.access_token, session.user);
-            }
-            setLoading(false);
-            break;
+        case 'USER_UPDATED': {
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+          if (nextSession?.access_token && nextSession.user) {
+            void syncUserProfile(nextSession.access_token, nextSession.user);
           }
+          setLoading(false);
+          break;
+        }
 
-          default: {
-            setSession(session);
-            setUser(session?.user ?? null);
-            setLoading(false);
-            break;
-          }
+        default: {
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+          setLoading(false);
+          break;
         }
       }
-    );
+    });
 
     return () => {
       subscription.unsubscribe();
@@ -257,8 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       options: {
         redirectTo,
         queryParams: {
-          access_type: 'offline',
-          prompt: 'consent',
+          prompt: 'select_account',
         },
       },
     });
@@ -272,7 +361,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let serverRevoked = true;
     let serverError: string | undefined;
 
-    // 1. Panggil endpoint logout backend untuk mencabut sesi di database
     try {
       await apiClient.logoutAdmin();
     } catch (err: any) {
@@ -281,27 +369,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn('[AuthContext] Pencabutan sesi di server gagal:', serverError);
     }
 
-    // 2. SELALU bersihkan kredensial lokal di browser
+    verifySeqRef.current++;
     localStorage.removeItem('ruangaman_admin_token');
     localStorage.removeItem('ruangaman_admin_last_activity');
     sessionStorage.removeItem('auth_return_to');
 
-    // 3. SELALU jalankan Supabase signOut untuk mengakhiri sesi browser
     try {
       await supabase.auth.signOut();
     } catch (err: any) {
       console.error('[AuthContext] Supabase sign-out error:', err.message);
     }
 
-    // 4. Bersihkan seluruh state React
     setUser(null);
     setSession(null);
     setIsAdmin(false);
     setAdmin(null);
     setProfile(null);
+    setAdminLoading(false);
 
     return { serverRevoked, error: serverError };
   }, []);
+
+  const completePublicOAuth = useCallback(
+    async (activeSession: Session): Promise<void> => {
+      setSession(activeSession);
+      setUser(activeSession.user);
+      setLoading(false);
+      // Sinkronisasi profil dan cek apakah akun juga merupakan petugas (non-blocking untuk navigasi)
+      void syncUserProfile(activeSession.access_token, activeSession.user);
+      void checkAdminStatus(activeSession.access_token, { initSession: true });
+    },
+    [checkAdminStatus, syncUserProfile]
+  );
 
   const refreshAdmin = useCallback(async () => {
     return checkAdminStatus(undefined, { initSession: false });
@@ -319,8 +418,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInWithGoogle,
       signOut,
       refreshAdmin,
+      verifyAndInitializeAdmin,
+      completePublicOAuth,
     }),
-    [user, session, loading, isAdmin, admin, adminLoading, profile, signInWithGoogle, signOut, refreshAdmin]
+    [
+      user,
+      session,
+      loading,
+      isAdmin,
+      admin,
+      adminLoading,
+      profile,
+      signInWithGoogle,
+      signOut,
+      refreshAdmin,
+      verifyAndInitializeAdmin,
+      completePublicOAuth,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

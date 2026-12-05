@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod/v3';
 import {
-  AlertTriangle,
   Building,
   Calendar,
   CheckCircle,
@@ -13,14 +12,14 @@ import {
   HeartHandshake,
   MapPin,
   PhoneCall,
-  Shield,
   ShieldAlert,
-  User,
   Video,
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient.js';
 import { CounselingBookingResult, CounselingSlot, SupportResource } from '../../types/index.js';
 import { ToastAlert } from '../../components/feedback/ToastAlert.js';
+import { TiltCard } from '../../components/animations/TiltCard.js';
+import { ParallaxLayer } from '../../components/animations/ParallaxScene.js';
 
 const bookingSchema = z.object({
   slot_id: z.string().min(1, 'Pilih jadwal sesi konseling yang tersedia'),
@@ -94,29 +93,31 @@ export const Pendampingan: React.FC = () => {
   return (
     <div className="space-y-12 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#CCFBF1] text-[#0F9F91] border border-[#0F9F91]/20">
-          <HeartHandshake className="w-3.5 h-3.5" />
-          <span>Layanan Pemulihan & Konseling Ramah Siswa</span>
+      <ParallaxLayer speed={-0.03} mouseFactor={6}>
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-yellow-200/75 text-amber-950 border border-yellow-400/60 backdrop-blur-md">
+            <HeartHandshake className="w-3.5 h-3.5 text-[#D97706]" />
+            <span>Layanan Pemulihan &amp; Konseling Ramah Siswa</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#271F16]">
+            Pendampingan Psikologis &amp; Dukungan
+          </h1>
+          <p className="text-sm text-stone-600 leading-relaxed">
+            Anda tidak harus memendam beban ini sendirian. Guru Bimbingan Konseling dan jejaring
+            krisis anak siap mendengar dan mendampingi pemulihan Anda.
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#17324D]">
-          Pendampingan Psikologis & Dukungan
-        </h1>
-        <p className="text-sm text-slate-600 leading-relaxed">
-          Anda tidak harus memendam beban ini sendirian. Guru Bimbingan Konseling dan jejaring
-          krisis anak siap mendengar dan mendampingi pemulihan Anda.
-        </p>
-      </div>
+      </ParallaxLayer>
 
-      {/* Simulation Warning Banner (Section 7.12) */}
-      <div className="p-4 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-        <div className="text-xs text-amber-900 leading-relaxed">
-          <strong className="font-bold uppercase tracking-wider block mb-0.5">
-            DATA SIMULASI (MINGGU 2 DEVELOPMENT)
+      {/* Privacy & Schedule Information Banner */}
+      <div className="p-4 rounded-2xl glass-card border border-yellow-400/50 flex items-start gap-3">
+        <ShieldAlert className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
+        <div className="text-xs text-amber-950 leading-relaxed">
+          <strong className="font-extrabold uppercase tracking-wider block mb-0.5 text-[#B45309]">
+            KERAHASIAAN KONSELING TERJAMIN
           </strong>
-          Jadwal konseling dan nama konselor pada halaman ini disediakan sebagai simulasi pengujian
-          alur aplikasi di lingkungan lokal. Booking yang dibuat akan menghasilkan kode simulasi.
+          Sesi konseling dikelola langsung oleh Guru BK aktif. Tautan pertemuan daring (online)
+          dilindungi secara privat dan hanya ditampilkan setelah reservasi jadwal Anda terkonfirmasi.
         </div>
       </div>
 
@@ -131,28 +132,28 @@ export const Pendampingan: React.FC = () => {
 
       {/* SUCCESS BOOKING CARD */}
       {bookingResult && (
-        <div className="p-8 rounded-3xl glass-panel border border-emerald-300 shadow-xl space-y-4 animate-fadeIn bg-emerald-50/60">
-          <div className="flex items-center gap-3 text-emerald-700">
+        <div className="p-8 rounded-3xl glass-panel border border-emerald-300 shadow-xl space-y-4 animate-fadeIn bg-emerald-50/65">
+          <div className="flex items-center gap-3 text-emerald-800">
             <CheckCircle className="w-8 h-8 text-emerald-600" />
             <div>
-              <h3 className="text-xl font-bold">Jadwal Konseling Berhasil Didaftarkan!</h3>
-              <span className="text-xs font-bold text-amber-700 uppercase bg-amber-100 px-2 py-0.5 rounded">
-                STATUS: DATA SIMULASI TERKONFIRMASI
+              <h3 className="text-xl font-extrabold">Jadwal Konseling Berhasil Didaftarkan!</h3>
+              <span className="text-xs font-bold text-amber-900 uppercase bg-yellow-200/80 px-2.5 py-0.5 rounded-md">
+                STATUS: TERKONFIRMASI
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-sm">
-            <div className="p-4 rounded-xl bg-white border border-emerald-200">
-              <span className="text-xs text-slate-400 block font-medium">KODE BOOKING SIMULASI</span>
-              <span className="font-mono text-xl font-extrabold text-[#17324D]">
+            <div className="p-4 rounded-2xl glass-subcard border border-emerald-200">
+              <span className="text-xs text-stone-500 block font-semibold">KODE BOOKING</span>
+              <span className="font-mono text-xl font-extrabold text-[#271F16]">
                 {bookingResult.booking_code}
               </span>
             </div>
-            <div className="p-4 rounded-xl bg-white border border-emerald-200">
-              <span className="text-xs text-slate-400 block font-medium">MODE PERTEMUAN</span>
-              <span className="font-bold text-[#17324D] capitalize">
-                {bookingResult.session_mode === 'offline' ? 'Tatap Muka di Ruang BK' : 'Daring (Google Meet)'}
+            <div className="p-4 rounded-2xl glass-subcard border border-emerald-200">
+              <span className="text-xs text-stone-500 block font-semibold">MODE PERTEMUAN</span>
+              <span className="font-bold text-[#271F16] capitalize">
+                {bookingResult.session_mode === 'offline' ? 'Tatap Muka di Ruang BK' : 'Daring (Online Meeting)'}
               </span>
             </div>
           </div>
@@ -162,7 +163,7 @@ export const Pendampingan: React.FC = () => {
               href={bookingResult.meeting_link}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold btn-warm-gold"
             >
               <Video className="w-4 h-4" />
               Buka tautan sesi online
@@ -170,7 +171,7 @@ export const Pendampingan: React.FC = () => {
             </a>
           )}
 
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-stone-600">
             Catat kode booking Anda di atas. Tautan online hanya diberikan setelah booking berhasil.
             Petugas Guru BK akan mengonfirmasi jadwal ini secara tertutup.
           </p>
@@ -178,7 +179,7 @@ export const Pendampingan: React.FC = () => {
           <button
             type="button"
             onClick={() => setBookingResult(null)}
-            className="px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+            className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer"
           >
             Tutup Notifikasi
           </button>
@@ -186,32 +187,31 @@ export const Pendampingan: React.FC = () => {
       )}
 
       {/* Section 1: Formulir Pengajuan Jadwal Konseling BK */}
-      <section className="p-6 sm:p-10 rounded-3xl glass-panel border border-white/70 shadow-lg space-y-8">
-        <div className="border-b border-slate-200 pb-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-[#17324D] flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-[#0F9F91]" />
+      <section className="p-6 sm:p-10 rounded-3xl glass-panel shadow-lg space-y-8">
+        <div className="border-b border-amber-900/10 pb-4">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#271F16] flex items-center gap-2">
+            <Calendar className="w-6 h-6 text-[#D97706]" />
             <span>Pilih Jadwal Konseling Guru BK</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-stone-500 mt-1">
             Sesi konsultasi empat mata yang terjamin kerahasiaannya.
           </p>
         </div>
 
         <form onSubmit={handleSubmit(onBookingSubmit)} className="space-y-6">
-          {/* Slot Selection Radio Grid */}
           <div className="space-y-3">
-            <label className="block text-sm font-bold text-[#17324D]">
+            <label className="block text-sm font-bold text-[#271F16]">
               Sesi Waktu yang Tersedia <span className="text-rose-500">*</span>
             </label>
 
             {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-28 bg-slate-100 rounded-2xl animate-pulse"></div>
+                  <div key={i} className="h-28 bg-yellow-100/50 rounded-2xl animate-pulse"></div>
                 ))}
               </div>
             ) : slots.length === 0 ? (
-              <p className="text-xs text-slate-500 italic p-4 bg-slate-50 rounded-xl">
+              <p className="text-xs text-stone-500 italic p-4 glass-subcard rounded-2xl">
                 Tidak ada slot jadwal terbuka saat ini.
               </p>
             ) : (
@@ -225,18 +225,18 @@ export const Pendampingan: React.FC = () => {
                       key={slot.id}
                       className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                         isSelected
-                          ? 'border-[#0F9F91] bg-[#CCFBF1]/30 shadow-md ring-2 ring-[#0F9F91]/20'
-                          : 'border-slate-200 bg-white/70 hover:bg-white'
+                          ? 'border-[#F59E0B] bg-yellow-100/65 shadow-md ring-2 ring-yellow-300/50'
+                          : 'border-amber-200/70 bg-white/70 hover:bg-white'
                       }`}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-2">
                           {slot.session_mode === 'offline' ? (
-                            <MapPin className="w-4 h-4 text-[#0F9F91]" />
+                            <MapPin className="w-4 h-4 text-[#D97706]" />
                           ) : (
-                            <Video className="w-4 h-4 text-sky-500" />
+                            <Video className="w-4 h-4 text-amber-600" />
                           )}
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
                             {slot.session_mode === 'offline' ? 'Tatap Muka' : 'Sesi Online'}
                           </span>
                         </div>
@@ -244,12 +244,12 @@ export const Pendampingan: React.FC = () => {
                           type="radio"
                           value={slot.id}
                           {...register('slot_id')}
-                          className="accent-[#0F9F91] w-4 h-4"
+                          className="accent-[#D97706] w-4 h-4"
                         />
                       </div>
 
                       <div className="my-2">
-                        <p className="text-sm font-extrabold text-[#17324D]">
+                        <p className="text-sm font-extrabold text-[#271F16]">
                           {startDate.toLocaleDateString('id-ID', {
                             weekday: 'long',
                             day: 'numeric',
@@ -257,8 +257,8 @@ export const Pendampingan: React.FC = () => {
                             year: 'numeric',
                           })}
                         </p>
-                        <p className="text-xs text-slate-600 flex items-center gap-1 mt-0.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <p className="text-xs text-stone-600 flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3.5 h-3.5 text-[#D97706]" />
                           <span>
                             {startDate.toLocaleTimeString('id-ID', {
                               hour: '2-digit',
@@ -269,9 +269,9 @@ export const Pendampingan: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span className="truncate">{slot.counselor_name}</span>
-                        <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+                      <div className="pt-2 border-t border-amber-900/10 flex items-center justify-between text-xs text-stone-500">
+                        <span className="truncate font-medium">{slot.counselor_name}</span>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                           Tersedia
                         </span>
                       </div>
@@ -281,35 +281,35 @@ export const Pendampingan: React.FC = () => {
               </div>
             )}
             {errors.slot_id && (
-              <p className="text-xs text-rose-500 font-medium">{errors.slot_id.message}</p>
+              <p className="text-xs text-rose-600 font-medium">{errors.slot_id.message}</p>
             )}
           </div>
 
           {/* Student Name & Contact Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="block text-sm font-bold text-[#17324D]">
+              <label className="block text-sm font-bold text-[#271F16]">
                 Nama / Inisial Siswa <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 placeholder="Contoh: Siswa Kelas 11-B"
                 {...register('student_name')}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#0F9F91] outline-hidden bg-white/90"
+                className="w-full px-4 py-3 rounded-xl glass-input text-sm text-[#271F16]"
               />
               {errors.student_name && (
-                <p className="text-xs text-rose-500 font-medium">{errors.student_name.message}</p>
+                <p className="text-xs text-rose-600 font-medium">{errors.student_name.message}</p>
               )}
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-bold text-[#17324D]">
-                Pilihan Kontak & No. Handphone <span className="text-rose-500">*</span>
+              <label className="block text-sm font-bold text-[#271F16]">
+                Pilihan Kontak &amp; No. Handphone <span className="text-rose-500">*</span>
               </label>
               <div className="flex gap-2">
                 <select
                   {...register('contact_method')}
-                  className="px-3 py-3 rounded-xl border border-slate-200 text-xs font-semibold bg-white/90 focus:ring-2 focus:ring-[#0F9F91] outline-hidden"
+                  className="px-3 py-3 rounded-xl glass-input text-xs font-bold text-[#271F16]"
                 >
                   <option value="whatsapp">WhatsApp</option>
                   <option value="email">Email</option>
@@ -319,29 +319,28 @@ export const Pendampingan: React.FC = () => {
                   type="text"
                   placeholder="0812-xxxx-xxxx"
                   {...register('contact_value')}
-                  className="flex-1 px-4 py-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#0F9F91] outline-hidden bg-white/90"
+                  className="flex-1 px-4 py-3 rounded-xl glass-input text-sm text-[#271F16]"
                 />
               </div>
               {errors.contact_value && (
-                <p className="text-xs text-rose-500 font-medium">{errors.contact_value.message}</p>
+                <p className="text-xs text-rose-600 font-medium">{errors.contact_value.message}</p>
               )}
             </div>
           </div>
 
-          {/* Privacy Ack */}
-          <label className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 bg-white/60 cursor-pointer">
+          <label className="flex items-start gap-3 p-4 rounded-2xl border border-amber-200/80 bg-white/70 hover:bg-white cursor-pointer">
             <input
               type="checkbox"
               {...register('privacy_acknowledged')}
-              className="accent-[#0F9F91] w-5 h-5 shrink-0 mt-0.5"
+              className="accent-[#D97706] w-5 h-5 shrink-0 mt-0.5"
             />
-            <span className="text-xs text-slate-700 leading-relaxed">
+            <span className="text-xs text-stone-700 leading-relaxed">
               Saya memahami bahwa ini adalah sesi konseling yang dilindungi kode etik kerahasiaan
               sekolah dan informasi hanya diakses oleh konselor bertugas.
             </span>
           </label>
           {errors.privacy_acknowledged && (
-            <p className="text-xs text-rose-500 font-medium">
+            <p className="text-xs text-rose-600 font-medium">
               {errors.privacy_acknowledged.message}
             </p>
           )}
@@ -349,7 +348,7 @@ export const Pendampingan: React.FC = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-[#0F9F91] to-[#0B7A6F] hover:shadow-lg disabled:opacity-50 transition-all"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-extrabold text-sm btn-warm-gold disabled:opacity-50 cursor-pointer"
           >
             {submitting ? 'Memproses Reservasi...' : 'Ajukan Jadwal Konseling'}
           </button>
@@ -358,57 +357,56 @@ export const Pendampingan: React.FC = () => {
 
       {/* Section 2: Lembaga Pendukung & Hotline Krisis Eksternal */}
       <section className="space-y-6">
-        <div className="border-b border-slate-200 pb-3">
-          <h2 className="text-xl sm:text-2xl font-bold text-[#17324D] flex items-center gap-2">
-            <Building className="w-6 h-6 text-[#0F9F91]" />
-            <span>Lembaga Bantuan & Kontak Darurat Eksternal</span>
+        <div className="border-b border-amber-900/15 pb-3">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#271F16] flex items-center gap-2">
+            <Building className="w-6 h-6 text-[#D97706]" />
+            <span>Lembaga Bantuan &amp; Kontak Darurat Eksternal</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-stone-500 mt-1">
             Rujukan resmi instansi perlindungan anak nasional yang siap sedia membantu kasus berat.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {resources.map((item) => (
-            <div
-              key={item.id}
-              className="p-6 rounded-2xl glass-card border border-white/80 space-y-4 flex flex-col justify-between"
-            >
-              <div className="space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                  {item.resource_type}
-                </span>
-                <h3 className="text-lg font-bold text-[#17324D]">{item.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
-              </div>
+            <TiltCard key={item.id} maxTilt={5} className="h-full">
+              <div className="h-full p-6 rounded-3xl glass-card space-y-4 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-yellow-100 text-amber-900 border border-yellow-300/70">
+                    {item.resource_type}
+                  </span>
+                  <h3 className="text-lg font-extrabold text-[#271F16]">{item.title}</h3>
+                  <p className="text-xs text-stone-600 leading-relaxed">{item.description}</p>
+                </div>
 
-              <div className="pt-4 border-t border-slate-100 space-y-2 text-xs">
-                {item.phone && (
-                  <div className="flex items-center gap-2 text-[#0F9F91] font-bold">
-                    <PhoneCall className="w-4 h-4" />
-                    <span>{item.phone}</span>
-                  </div>
-                )}
-                {item.operating_hours && (
-                  <div className="flex items-center gap-2 text-slate-500">
-                    <Clock className="w-4 h-4" />
-                    <span>{item.operating_hours}</span>
-                  </div>
-                )}
-                {item.website_url && (
-                  <a
-                    href={item.website_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sky-600 hover:underline pt-1"
-                  >
-                    <Globe className="w-3.5 h-3.5" />
-                    <span>Situs Web Resmi</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
+                <div className="pt-4 border-t border-amber-900/10 space-y-2 text-xs">
+                  {item.phone && (
+                    <div className="flex items-center gap-2 text-[#B45309] font-extrabold">
+                      <PhoneCall className="w-4 h-4 text-[#D97706]" />
+                      <span>{item.phone}</span>
+                    </div>
+                  )}
+                  {item.operating_hours && (
+                    <div className="flex items-center gap-2 text-stone-500">
+                      <Clock className="w-4 h-4 text-stone-400" />
+                      <span>{item.operating_hours}</span>
+                    </div>
+                  )}
+                  {item.website_url && (
+                    <a
+                      href={item.website_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[#D97706] font-bold hover:underline pt-1"
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>Situs Web Resmi</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
+            </TiltCard>
           ))}
         </div>
       </section>
