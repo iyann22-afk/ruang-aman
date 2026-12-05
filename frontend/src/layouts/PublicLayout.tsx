@@ -100,7 +100,7 @@ export const PublicLayout: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-1.5">
+          <nav className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = location.pathname === link.to;
@@ -138,7 +138,7 @@ export const PublicLayout: React.FC = () => {
           </nav>
 
           {/* Google Auth Button — Desktop */}
-          <div className="hidden md:flex items-center gap-2 ml-2">
+          <div className="hidden lg:flex items-center gap-2 ml-2 shrink-0">
             {!loading && (
               user ? (
                 <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/60 border border-white/80 backdrop-blur-md">
@@ -188,7 +188,7 @@ export const PublicLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-xl bg-white/75 hover:bg-white text-[#271F16] border border-amber-200/80 focus:outline-hidden"
+            className="lg:hidden p-2 rounded-xl bg-white/75 hover:bg-white text-[#271F16] border border-amber-200/80 focus:outline-hidden"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -197,7 +197,7 @@ export const PublicLayout: React.FC = () => {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden max-w-7xl mx-auto mt-2 rounded-2xl glass-panel px-4 pt-3 pb-6 animate-fadeIn">
+          <div className="lg:hidden max-w-7xl mx-auto mt-2 rounded-2xl glass-panel px-4 pt-3 pb-6 animate-fadeIn">
             <div className="space-y-1.5">
               {navLinks.map((link) => {
                 const Icon = link.icon;
